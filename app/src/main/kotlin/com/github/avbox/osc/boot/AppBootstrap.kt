@@ -5,6 +5,7 @@ import com.github.catvod.Proxy
 import com.github.avbox.osc.R
 import com.github.avbox.osc.api.ApiConfig
 import com.github.avbox.osc.api.BootGeneration
+import com.github.avbox.osc.api.SourceAutoSelector
 import com.github.avbox.osc.player.danmu.DanmakuApi
 import com.github.avbox.osc.player.danmu.DanmakuEnv
 import com.github.avbox.osc.player.danmu.DanmakuMessage
@@ -121,17 +122,12 @@ object AppBootstrap {
         }
     }
 
-    // 首次安装内置默认订阅源（BogeTV）。用一个一次性标记，只注入一次，
-    // 之后用户手动增删订阅完全不受影响。
-    private const val DEFAULT_SUBSCRIPTION_URL = "https://zoe.im/tvbox/tvbox.json"
-
+    // 首次安装：把内置候选源全部写入订阅列表，供用户查看/手动切换。
+    // 用一个一次性标记，只写一次，之后用户手动增删订阅不受影响。
     private fun installDefaultSubscriptionIfNeeded() {
         try {
             if (KV.get(KVKeys.BOGETV_DEFAULT_SUB_INSTALLED, "") == "1") return
-            val current = KV.get(KVKeys.API_URL, "")
-            if (current.isNullOrEmpty()) {
-                ConfigRepository.switchVodSource(DEFAULT_SUBSCRIPTION_URL)
-            }
+            SourceAutoSelector.installCandidatesIntoSubscriptionList()
             KV.put(KVKeys.BOGETV_DEFAULT_SUB_INSTALLED, "1")
         } catch (th: Throwable) {
             AppLog.e("AppBootstrap", th)
@@ -150,6 +146,8 @@ object AppBootstrap {
             Probe.trace("boot:bootstrapRepair") { FileUtils.repairBogusNativeLibs() }
             Probe.trace("boot:bootstrapBootGuard") { BootGuard.disableBootLoopingSource() }
             Probe.trace("boot:bootstrapServer") { ControlManager.get().startServer() }
+            // 每次启动自动探测候选源，择优切换后再加载配置（探测失败则保留原源）
+            SourceAutoSelector.selectBestOnBoot()
             startInit(forceFresh = false, offline = false, generation = generation)
         }
     }
