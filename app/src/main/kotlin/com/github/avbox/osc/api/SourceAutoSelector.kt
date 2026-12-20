@@ -27,9 +27,6 @@ object SourceAutoSelector {
         Candidate("Zoe直连", "https://zoe.im/tvbox/tvbox.json"),
         Candidate("老刘备", "https://raw.liucn.cc/box/m.json"),
         Candidate("小马", "https://szyyds.cn/tv/x.json"),
-        Candidate("摸鱼", "https://6800.kstore.vip/fish.json"),
-        Candidate("肥猫", "https://6296.kstore.vip/facat.json"),
-        Candidate("凯弟", "https://jihulab.com/jyqhkd1/kai/-/raw/main/%E6%9C%BA%E7%BC%98%E5%B7%A7%E7%9B%92%E5%87%AF%E5%BC%9F.json"),
     )
 
     private data class Result(val candidate: Candidate, val score: Int)
@@ -76,9 +73,22 @@ object SourceAutoSelector {
                             }
                         }
                         val elapsed = ((System.currentTimeMillis() - t0) / 1000).toInt()
-                        // 打分：直连站权重最高，其次总站点，减耗时惩罚
-                        val score = direct * 3 + sites.size() - elapsed * 2
-                        AppLog.debugI("src-probe ${c.name}: sites=${sites.size()} direct=$direct ${elapsed}s score=$score")
+                        // 打分：直连采集站占比优先（避免选中网盘站导致播放弹 cookie），
+                        // 其次直连绝对数量，减耗时惩罚。直接数 type:1 的 http 采集站。
+                        var httpDirect = 0
+                        sites.forEach { el ->
+                            try {
+                                val o = el.asJsonObject
+                                val t = o.get("type")?.asString ?: ""
+                                val api = o.get("api")?.asString ?: ""
+                                if (t == "1" && api.startsWith("http")) httpDirect++
+                            } catch (_: Throwable) {
+                            }
+                        }
+                        val ratio = if (sites.size() > 0) httpDirect * 100 / sites.size() else 0
+                        // 占比权重最高（0-10000），直连绝对数次之，耗时轻微惩罚
+                        val score = ratio * 100 + httpDirect * 10 - elapsed * 2
+                        AppLog.debugI("src-probe ${c.name}: sites=${sites.size()} direct=$direct httpDirect=$httpDirect ratio=$ratio% ${elapsed}s score=$score")
                         Result(c, score)
                     }
                 } catch (th: Throwable) {

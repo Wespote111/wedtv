@@ -78,9 +78,45 @@ object ConfigParser {
         return line.substring(start, end).trim { it <= ' ' }
     }
 
+    /**
+     * BogeTV: 判断一个站点是否需要网盘 cookie / 外部 spider 脚本才能播放。
+     * 这类站点（csp_ 爬虫、夸克/UC/阿里网盘、本地存储等）在电视上会弹出
+     * "请输入UC云盘cookie"导致无法播放，统一过滤掉，只保留标准采集 API。
+     */
+    private fun isCloudOrSpiderSite(api: String, type: Int): Boolean {
+        val a = api.lowercase()
+        // 网盘 / cookie 类关键词
+        val cloudKeys = listOf(
+            "csp_", "quark", "夸克", "uc云", "uc网", "alicloud", "alist", "webdav",
+            "pan.", "pansearch", "cloud", "网盘", "云盘", "cookie", "local", "本地存储",
+            "magnet", "磁力", "xunlei", "迅雷", "p2p", "bili", "抖音", "kuaishou"
+        )
+        if (cloudKeys.any { a.contains(it) }) return true
+        // type=3 且 api 是相对路径脚本（./libs/... 或 ./lib/...）→ 外部 spider，播放不稳
+        if (type == 3 && (a.startsWith("./") || a.endsWith(".js") || a.endsWith(".py"))) return true
+        return false
+    }
+
     @JvmStatic
     fun parseSites(infoJson: JsonObject): List<SourceBean> {
         val sites: MutableList<SourceBean> = ArrayList()
+        // BogeTV: 先扫描一遍，统计标准直连采集站（type=1，api 为 http 采集接口）数量。
+        // 若足够多，则只保留直连站，彻底避免网盘 cookie 弹窗。
+        var directCount = 0
+        try {
+            for (opt in infoJson.getAsJsonArray("sites")) {
+                val obj = opt as? JsonObject ?: continue
+                val api = if (obj.has("api")) obj.get("api").asString.trim() else ""
+                val type = if (obj.has("type")) obj.get("type").asInt else 0
+                val key = if (obj.has("key")) obj.get("key").asString.trim() else ""
+                if (type == 1 && api.startsWith("http") && !isCloudOrSpiderSite(api, type)
+                    && !key.startsWith("py_")) directCount++
+            }
+        } catch (_: Throwable) {
+        }
+        val directOnly = directCount >= 3
+        AppLog.i("echo-parseSites: directCount=$directCount directOnly=$directOnly")
+
         for (opt in infoJson.get("sites").asJsonArray) {
             val obj = opt as JsonObject
             if (!obj.has("key") || !obj.has("type") || !obj.has("api")) {
@@ -93,6 +129,15 @@ object ConfigParser {
             sb.name = if (obj.has("name")) obj.get("name").asString.trim { it <= ' ' } else siteKey
             sb.type = obj.get("type").asInt
             sb.api = obj.get("api").asString.trim { it <= ' ' }
+            // BogeTV: 有足够直连站时，过滤掉网盘/外部脚本站，避免播放时弹 cookie。
+            if (directOnly) {
+                val keep = sb.type == 1 && sb.api.startsWith("http")
+                    && !isCloudOrSpiderSite(sb.api, sb.type) && !siteKey.startsWith("py_")
+                if (!keep) {
+                    AppLog.i("echo-skip cloud/spider site: " + sb.name)
+                    continue
+                }
+            }
             sb.searchable = ConfigDefaults.safeJsonInt(obj, "searchable", 1)
             sb.quickSearch = ConfigDefaults.safeJsonInt(obj, "quickSearch", 1)
             sb.changeable = ConfigDefaults.safeJsonInt(obj, "changeable", 1)
