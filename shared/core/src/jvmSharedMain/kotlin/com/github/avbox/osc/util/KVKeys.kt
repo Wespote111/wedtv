@@ -2,6 +2,7 @@ package com.github.avbox.osc.util
 
 object KVKeys {
     const val API_URL = "api_url"
+    const val BOGETV_DEFAULT_SUB_INSTALLED = "bogetv_default_sub_installed"
     const val EPG_URL = "epg_url"
     const val API_HISTORY = "api_history"
     const val API_LINE_LIST = "api_line_list"

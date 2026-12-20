@@ -121,9 +121,27 @@ object AppBootstrap {
         }
     }
 
+    // 首次安装内置默认订阅源（BogeTV）。用一个一次性标记，只注入一次，
+    // 之后用户手动增删订阅完全不受影响。
+    private const val DEFAULT_SUBSCRIPTION_URL = "https://zoe.im/tvbox/tvbox.json"
+
+    private fun installDefaultSubscriptionIfNeeded() {
+        try {
+            if (KV.get(KVKeys.BOGETV_DEFAULT_SUB_INSTALLED, "") == "1") return
+            val current = KV.get(KVKeys.API_URL, "")
+            if (current.isNullOrEmpty()) {
+                ConfigRepository.switchVodSource(DEFAULT_SUBSCRIPTION_URL)
+            }
+            KV.put(KVKeys.BOGETV_DEFAULT_SUB_INSTALLED, "1")
+        } catch (th: Throwable) {
+            AppLog.e("AppBootstrap", th)
+        }
+    }
+
     fun start() {
         if (started) return
         started = true
+        installDefaultSubscriptionIfNeeded()
         installServerPorts()
         installUiPorts()
         installSettingsEffects()

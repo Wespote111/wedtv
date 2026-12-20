@@ -44,6 +44,7 @@ class KVKeySpec : KVDecoder.TypeRegistry {
 
         init {
             register(KVKeys.API_URL, "")
+            register(KVKeys.BOGETV_DEFAULT_SUB_INSTALLED, "")
             register(KVKeys.EPG_URL, "")
             register(KVKeys.API_LINE_SOURCE, "")
             register(KVKeys.HOME_API, "")
