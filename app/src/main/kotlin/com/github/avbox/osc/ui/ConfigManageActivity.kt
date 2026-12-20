@@ -133,13 +133,16 @@ class ConfigManageActivity : BaseActivity() {
     }
 
     private fun inForeignTask(): Boolean {
-        val tasks = try {
-            (getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.appTasks
+        // 兼容旧系统：RecentTaskInfo.taskId 在低版本可能不存在（NoSuchFieldError）。
+        // 判断失败时降级为 false（直接 finish），避免按返回键崩溃。
+        return try {
+            val tasks = (getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.appTasks
+                ?: return false
+            tasks.none { it.taskInfo?.taskId == taskId }
         } catch (th: Throwable) {
             AppLog.e("ConfigManageActivity", th)
-            null
-        } ?: return false
-        return tasks.none { it.taskInfo?.taskId == taskId }
+            false
+        }
     }
 
     private fun leavePage() {
