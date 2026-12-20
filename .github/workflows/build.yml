@@ -1,4 +1,4 @@
-name: Build WednesdayTV
+name: Build BogeTV
 
 # 手动触发，或打 v* 标签时自动构建
 on:
@@ -57,7 +57,7 @@ jobs:
             -alias wedtv \
             -storepass wedtv123 \
             -keypass wedtv123 \
-            -dname "CN=WednesdayTV, OU=Personal, O=Wespote111, L=Unknown, ST=Unknown, C=CN" \
+            -dname "CN=BogeTV, OU=Personal, O=Wespote111, L=Unknown, ST=Unknown, C=CN" \
             -noprompt
 
       - name: Setup Gradle
@@ -89,7 +89,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: WednesdayTV-release
+          name: BogeTV-release
           path: app/build/outputs/**/*.apk
           if-no-files-found: error
           retention-days: 90
