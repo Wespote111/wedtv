@@ -131,8 +131,9 @@ object ConfigParser {
             sb.api = obj.get("api").asString.trim { it <= ' ' }
             // BogeTV: 有足够直连站时，过滤掉网盘/外部脚本站，避免播放时弹 cookie。
             if (directOnly) {
-                val keep = sb.type == 1 && sb.api.startsWith("http")
-                    && !isCloudOrSpiderSite(sb.api, sb.type) && !siteKey.startsWith("py_")
+                val apiVal = sb.api ?: ""
+                val keep = sb.type == 1 && apiVal.startsWith("http")
+                    && !isCloudOrSpiderSite(apiVal, sb.type) && !siteKey.startsWith("py_")
                 if (!keep) {
                     AppLog.i("echo-skip cloud/spider site: " + sb.name)
                     continue
