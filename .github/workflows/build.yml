@@ -35,7 +35,12 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           which sdkmanager
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;27.2.12479018" "cmake;3.22.1" --channel=3
+          echo "=== available API 37 packages ==="
+          sdkmanager --list --channel=3 | grep -i "android-37" || true
+          echo "=== install ==="
+          PLATFORM=$(sdkmanager --list --channel=3 | grep -oE "platforms;android-37[^ ]*" | head -1)
+          echo "PLATFORM=$PLATFORM"
+          sdkmanager "$PLATFORM" "build-tools;37.0.0" "ndk;27.2.12479018" "cmake;3.22.1" --channel=3
 
       - name: Install Python build deps
         run: |
