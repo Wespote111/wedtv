@@ -41,7 +41,7 @@ object SourceAutoSelector {
             ?.readTimeout(8, TimeUnit.SECONDS)
             ?.build()
         if (client == null) {
-            AppLog.e("SourceAutoSelector", "no http client")
+            AppLog.e("SourceAutoSelector: no http client")
             return@withContext emptyList()
         }
         val results = CANDIDATES.map { c ->
