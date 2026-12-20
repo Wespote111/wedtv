@@ -47,18 +47,11 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install lxml ujson pyquery requests cachetools pycryptodome beautifulsoup4
 
-      - name: Generate signing keystore
+      - name: Restore fixed signing keystore
         run: |
           mkdir -p signing
-          keytool -genkeypair -v \
-            -keystore signing/wedtv.jks \
-            -storetype JKS \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -alias wedtv \
-            -storepass wedtv123 \
-            -keypass wedtv123 \
-            -dname "CN=BogeTV, OU=Personal, O=Wespote111, L=Unknown, ST=Unknown, C=CN" \
-            -noprompt
+          base64 -d signing/bogetv.p12.b64 > signing/bogetv.p12
+          keytool -list -keystore signing/bogetv.p12 -storetype PKCS12 -storepass bogetv2026 -alias bogetv
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -73,10 +66,11 @@ jobs:
           ./gradlew :app:assembleRelease \
             --no-daemon \
             --stacktrace \
-            -PRELEASE_STORE_FILE="$PWD/signing/wedtv.jks" \
-            -PRELEASE_STORE_PASSWORD=wedtv123 \
-            -PRELEASE_KEY_ALIAS=wedtv \
-            -PRELEASE_KEY_PASSWORD=wedtv123
+            -PRELEASE_STORE_FILE="$PWD/signing/bogetv.p12" \
+            -PRELEASE_STORE_TYPE=PKCS12 \
+            -PRELEASE_STORE_PASSWORD=bogetv2026 \
+            -PRELEASE_KEY_ALIAS=bogetv \
+            -PRELEASE_KEY_PASSWORD=bogetv2026
 
       - name: Verify APK
         run: |

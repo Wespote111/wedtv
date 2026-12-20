@@ -49,6 +49,7 @@ android {
         if (storeFileResolved.exists()) {
             create("release") {
                 storeFile = storeFileResolved
+                storeType = (project.findProperty("RELEASE_STORE_TYPE") as String?) ?: "JKS"
                 storePassword = project.findProperty("RELEASE_STORE_PASSWORD") as String
                 keyAlias = project.findProperty("RELEASE_KEY_ALIAS") as String
                 keyPassword = project.findProperty("RELEASE_KEY_PASSWORD") as String

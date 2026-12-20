@@ -13,7 +13,7 @@
 | 包名 | com.github.avbox.osc | com.wespote111.wedtv |
 | 版本 | 1.4.0 | 1.4.0-wespo |
 | 编译方式 | 本地 | GitHub Actions 云端 |
-| 签名密钥 | 本地 .key/ | Actions 自动生成（wedtv.jks） |
+| 签名密钥 | 本地 .key/ | 固定密钥（signing/bogetv.p12，可无缝升级） |
 
 代码逻辑未改动。不内置任何影视源、直播源、解析接口。播放内容来自用户自行配置的第三方源，合法性由用户自行判断。
 
@@ -26,18 +26,10 @@
 
 ## 关于签名
 
-- workflow 每次构建会**重新生成**签名密钥。同一密钥签名的版本才能无缝覆盖升级。
-- 想要稳定签名：把 `signing/wedtv.jks` 下载保存好，之后用 GitHub Secrets 固定密钥（见下）。
-- 密钥丢失 = 无法覆盖安装旧版，只能先卸载再装。
-
-## 固定签名（可选，推荐）
-
-在 GitHub 仓库 → Settings → Secrets and variables → Actions，添加：
-
-- `SIGN_KEY_B64`：把 wedtv.jks 转 base64（PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("signing/wedtv.jks"))`）
-- `SIGN_STORE_PASSWORD` / `SIGN_KEY_ALIAS` / `SIGN_KEY_PASSWORD`
-
-然后修改 build.yml 的 "Generate signing keystore" 步骤为从 secret 还原即可。
+- 已使用**固定签名密钥**（`signing/bogetv.p12`，base64 存于 `signing/bogetv.p12.b64`）。
+- 每次编译复用同一密钥 → 新版可直接覆盖安装，配置和观看记录不丢失。
+- 密钥信息：storeType=PKCS12，alias=bogetv，storepass/keypass=bogetv2026。
+- **请备份 `signing/bogetv.p12.b64`**：密钥丢失后无法覆盖升级，只能先卸载旧版。
 
 ## 合法边界
 
